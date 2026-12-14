@@ -1,0 +1,14 @@
+# Downloaded data and generated output (rebuild with scripts/download_*.py and scripts/build_*.py)
+data/
+results/
+compare/
+tools/
+tests/_fixture/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Obsidian per-user state
+NextClue Vault/.obsidian/workspace*.json

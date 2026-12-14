@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NextClue</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1d2433; --mute: #667085; --line: #e4e7ec;
+    --accent: #2f6fde; --accent-soft: #e8f0fd; --yes: #1f9d55; --no: #d64545; --warn: #b7791f;
+    --warn-soft: #fdf6e7; --new: #7c4dcc; --new-soft: #f2ecfc;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: baseline; gap: 14px; padding: 18px 28px; background: var(--card);
+           border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+  header h1 span { color: var(--accent); }
+  header p { margin: 0; color: var(--mute); font-size: 13px; }
+  header .reset { margin-left: auto; }
+  main { max-width: 1180px; margin: 24px auto; padding: 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .card + .card { margin-top: 16px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 0 0 12px; }
+  label { display: block; font-weight: 600; margin: 16px 0 6px; }
+  label small { font-weight: 400; color: var(--mute); }
+  input, select, textarea { width: 100%; font: inherit; padding: 9px 11px; border: 1px solid var(--line);
+                            border-radius: 8px; background: #fff; color: var(--ink); }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  textarea { min-height: 110px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .row { display: flex; gap: 12px; }
+  .row > * { flex: 1; }
+  button { font: inherit; font-weight: 600; border: 1px solid var(--line); background: #fff; color: var(--ink);
+           padding: 9px 16px; border-radius: 8px; cursor: pointer; }
+  button:hover { border-color: #c5cbd5; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary:hover { filter: brightness(1.07); }
+  button:disabled { opacity: .5; cursor: default; }
+  .actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+  .search { position: relative; }
+  .suggest { position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin-top: 4px; background: #fff;
+             border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(16,24,40,.08);
+             max-height: 280px; overflow: auto; display: none; }
+  .suggest div { padding: 8px 11px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
+  .suggest div:hover, .suggest div.on { background: var(--accent-soft); }
+  .suggest small { color: var(--mute); white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 99px;
+          background: var(--accent-soft); color: #1b4fa8; font-size: 13px; }
+  .chip button { border: 0; background: none; padding: 0 4px; color: inherit; font-size: 15px; line-height: 1; }
+  .chip.no { background: #fdecec; color: #a12d2d; }
+  .chip.unknown { background: #f0f1f4; color: var(--mute); }
+  .hint { color: var(--mute); font-size: 13px; margin-top: 6px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .qcard { text-align: center; padding: 34px 26px; }
+  .qnum { color: var(--mute); font-size: 13px; }
+  .rec { background: var(--accent-soft); color: #1b4fa8; border-radius: 8px; padding: 8px 12px; font-size: 13px;
+         margin: -14px -8px 18px; text-align: left; }
+  .qtext { font-size: 26px; font-weight: 650; margin: 10px 0 6px; letter-spacing: -.01em; }
+  .qsub { color: var(--mute); font-size: 13px; }
+  .answers { display: flex; justify-content: center; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+  .answers button { min-width: 112px; padding: 12px 18px; font-size: 16px; }
+  .answers .y { background: var(--yes); border-color: var(--yes); color: #fff; }
+  .answers .n { background: var(--no); border-color: var(--no); color: #fff; }
+  .answers .auto { border-style: dashed; }
+  .small-actions { display: flex; justify-content: center; gap: 14px; margin-top: 16px; }
+  .link { border: 0; background: none; color: var(--accent); padding: 0; font-weight: 500; }
+  .banner { border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+  .banner.done { background: #e9f7ef; border: 1px solid #b9e4c9; }
+  .banner.warn { background: var(--warn-soft); border: 1px solid #f1dcae; color: #6b4a12; }
+  .banner.new { background: var(--new-soft); border: 1px solid #dccdf5; color: #4b2a8c; }
+  .banner.err { background: #fdecec; border: 1px solid #f3c2c2; color: #8a2020; }
+  .banner b { display: block; margin-bottom: 2px; }
+  .hyp { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .hyp:last-child { border-bottom: 0; }
+  .hyp-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .hyp-name { font-weight: 600; }
+  .hyp-p { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .hyp-d { color: var(--mute); font-size: 13px; }
+  .bar { height: 6px; background: #eef0f3; border-radius: 99px; margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .35s; }
+  .bar.new i { background: var(--new); }
+  .bar.none i { background: #98a2b3; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px;
+         background: var(--new-soft); color: var(--new); margin-left: 6px; vertical-align: 2px; }
+  .tag.two { background: #fff1e0; color: #b15b00; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; width: 70px; }
+  tr:last-child td { border-bottom: 0; }
+  .exp { margin: 8px 0 12px; }
+  .exp b { font-size: 13px; }
+  .stats { display: flex; gap: 10px; margin-bottom: 14px; }
+  .stat { flex: 1; background: #f8f9fb; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .stat span { display: block; color: var(--mute); font-size: 12px; }
+  .stat strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+  footer { max-width: 1180px; margin: 0 auto 30px; padding: 0 20px; color: var(--mute); font-size: 12px; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid #c8d6f3; border-top-color: var(--accent);
+          border-radius: 50%; animation: s .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .hidden { display: none !important; }
+  label.check { display: flex; align-items: center; gap: 8px; font-weight: 400; margin-top: 10px; }
+  label.check input { width: auto; }
+  input[type=file] { padding: 7px; }
+  .variant { margin: 6px 0 4px 12px; padding: 6px 10px; border-left: 3px solid var(--line); font-size: 12.5px; color: var(--ink); }
+  .variant a { color: var(--accent); }
+  .evs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .ev { font-size: 11.5px; padding: 1px 7px; border-radius: 99px; background: #f0f1f4; color: var(--mute); }
+  .ev.strong { background: #e6f4ea; color: #1e7a42; }
+  .ev.moderate { background: #eef5e6; color: #4d7a1e; }
+  .ev.supporting { background: #f3f4f6; color: #555; }
+  .ev.against { background: #fdecec; color: #a12d2d; }
+  .dz { text-align: left; font-size: 13px; text-decoration: underline dotted; }
+  .shade { position: fixed; inset: 0; background: rgba(16,24,40,.45); z-index: 20; display: flex;
+           justify-content: center; align-items: flex-start; overflow: auto; padding: 40px 16px; }
+  .panel { background: #fff; border-radius: 14px; max-width: 760px; width: 100%; padding: 24px 28px;
+           box-shadow: 0 20px 50px rgba(16,24,40,.25); }
+  .panel h3 { margin: 0 0 4px; font-size: 21px; }
+  .panel h4 { margin: 22px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+  .panel h5 { margin: 14px 0 4px; font-size: 14px; }
+  .panel ul { margin: 0; padding-left: 20px; }
+  .panel li { margin: 3px 0; }
+  .panel .chip small { opacity: .7; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .links a, .trial a { color: var(--accent); }
+  .links a { border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; text-decoration: none; font-size: 13px; }
+  .trial { padding: 8px 0; border-bottom: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Next<span>Clue</span></h1>
+  <p>Asks the most informative next question to narrow a rare-disease diagnosis</p>
+  <button class="reset link hidden" id="resetBtn">New patient</button>
+</header>
+
+<main>
+  <!-- ======================= SETUP ======================= -->
+  <section id="setup" class="card">
+    <h2>Patient</h2>
+    <label>Symptoms seen so far <small>(type a few letters, or an HP: id)</small></label>
+    <div class="search">
+      <input id="termInput" placeholder="e.g. seizure, short stature, hypotonia" autocomplete="off">
+      <div class="suggest" id="termSuggest"></div>
+    </div>
+    <div class="chips" id="termChips"></div>
+
+    <div class="row">
+      <div><label>Age <small>(years)</small></label><input id="age" type="number" min="0" step="0.1" placeholder="e.g. 4"></div>
+      <div><label>Sex</label>
+        <select id="sex"><option value="">Unknown</option><option value="FEMALE">Female</option><option value="MALE">Male</option></select></div>
+      <div><label>Max questions</label><input id="maxq" type="number" min="1" max="60" value="15"></div>
+    </div>
+
+    <label>Medical history <small>(optional)</small></label>
+    <div class="row">
+      <div><label>Age when symptoms began <small>(years; 0 = at birth)</small></label>
+        <input id="onset" type="number" min="0" step="0.1" placeholder="e.g. 0.5"></div>
+    </div>
+    <label>Past problems <small>(earlier symptoms or conditions, e.g. neonatal hypoglycemia, a past fracture)</small></label>
+    <div class="search">
+      <input id="histInput" placeholder="type a few letters" autocomplete="off">
+      <div class="suggest" id="histSuggest"></div>
+    </div>
+    <div class="chips" id="histChips"></div>
+
+    <div class="row">
+      <div><label>Genetic ancestry <small>(for variant frequencies)</small></label>
+        <select id="ancestry">
+          <option value="unknown">Unknown / mixed</option>
+          <option value="afr">African / African American</option>
+          <option value="amr">Latino / Admixed American</option>
+          <option value="asj">Ashkenazi Jewish</option>
+          <option value="eas">East Asian</option>
+          <option value="fin">Finnish</option>
+          <option value="mid">Middle Eastern</option>
+          <option value="nfe">European (non-Finnish)</option>
+          <option value="sas">South Asian</option>
+        </select></div>
+      <div><label>Family background</label>
+        <label class="check"><input type="checkbox" id="consang"> Parents are related (consanguinity)</label></div>
+    </div>
+
+    <label>Sequencing file <small>(optional; VCF or VCF.GZ, GRCh38. Read on this computer only)</small></label>
+    <input type="file" id="vcf" accept=".vcf,.gz,.vcf.gz,text/plain">
+    <div class="hint">Best results with a VEP-annotated VCF that includes gnomAD frequencies. Variants are checked against ClinVar,
+      filtered by how common they are in the chosen ancestry, and the exact variant behind each gene is shown.
+      No file handy? <a href="/examples/example_two_causes.vcf" download>Download a synthetic example</a> (two planted causes).</div>
+
+    <label>Candidate genes from sequencing <small>(optional; one per line: GENE score zygosity)</small></label>
+    <textarea id="genes" placeholder="STXBP1 0.9 het&#10;SCN1A 0.4 het&#10;MPV17 0.7 hom"></textarea>
+    <div class="hint">Score 0–1 = how damaging the variant looks (default 0.5). Zygosity: het, hom, hemi or comphet (default het).
+      Leave empty to rank all known diseases from symptoms alone.</div>
+
+    <div class="actions">
+      <button class="primary" id="startBtn">Start questions</button>
+      <button id="exampleBtn">Try a published patient</button>
+    </div>
+    <div id="setupMsg"></div>
+  </section>
+
+  <!-- ======================= SESSION ======================= -->
+  <section id="session" class="hidden">
+    <div id="msgs"></div>
+    <div class="grid">
+      <div>
+        <div class="card qcard" id="qcard">
+          <div class="rec hidden" id="recBox"></div>
+          <div class="qnum" id="qnum"></div>
+          <div class="qtext" id="qtext"></div>
+          <div class="qsub" id="qsub"></div>
+          <div class="answers" id="answerBtns">
+            <button class="y" data-a="yes">Yes</button>
+            <button class="n" data-a="no">No</button>
+            <button data-a="unknown">Don't know</button>
+            <button class="auto hidden" data-a="auto" id="autoBtn" title="Answer from the published record; if it doesn't say, from other published patients with the same disease, or Don't know">From record</button>
+          </div>
+          <div class="small-actions">
+            <button class="link" id="undoBtn">Undo last answer</button>
+          </div>
+        </div>
+        <div class="card hidden" id="doneCard"></div>
+        <div class="card">
+          <h2>What we know</h2>
+          <div class="chips" id="answerChips"></div>
+          <div class="hint" id="patientLine"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>Most likely explanations</h2>
+          <div class="stats">
+            <div class="stat"><span>Not among candidates</span><strong id="pUnsolved">–</strong></div>
+            <div class="stat"><span>New, undescribed disease</span><strong id="pNew">–</strong></div>
+            <div class="stat"><span>Next most likely gene</span><strong id="pMore">–</strong></div>
+          </div>
+          <div id="hyps"></div>
+        </div>
+        <div class="card">
+          <h2 id="rankTitle">Genes</h2>
+          <table id="rank"></table>
+        </div>
+        <div class="card">
+          <h2>Which symptoms each cause explains</h2>
+          <div id="explain"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="shade hidden" id="dzShade"><div class="panel" role="dialog" aria-modal="true">
+  <button class="link" id="dzClose" style="float:right">Close ✕</button>
+  <div id="dzBody"></div>
+</div></div>
+<footer>Research prototype. Not for clinical decisions. Probabilities come from HPO annotations and simulated benchmarks.</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+let terms = [];          // [{id, name}]
+let S = null;            // last server state
+let busy = false;
+let notes = "";          // banners shown for the whole session
+
+// ---------------------------------------------------------------- api
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+const pct = p => p >= 0.995 ? ">99%" : p < 0.005 ? "<1%" : Math.round(p * 100) + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---------------------------------------------------------------- symptom search
+// one search box + chip list; used for current symptoms and for past medical history
+function makeSearch(inputId, suggestId, chipsId, list) {
+  let sugg = [], sel = -1, timer = null;
+  const input = $(inputId), box = $(suggestId);
+  const hide = () => { box.style.display = "none"; };
+  const drawChips = () => {
+    $(chipsId).innerHTML = list.map((t, i) =>
+      `<span class="chip">${esc(t.name)}<button data-i="${i}" title="Remove">×</button></span>`).join("");
+    $(chipsId).querySelectorAll("button").forEach(b => b.onclick = () => { list.splice(+b.dataset.i, 1); drawChips(); });
+  };
+  const add = t => {
+    if (!list.some(x => x.id === t.id)) list.push(t);
+    input.value = ""; hide(); drawChips(); input.focus();
+  };
+  const drawSugg = () => {
+    box.innerHTML = sugg.map((t, i) =>
+      `<div class="${i === sel ? "on" : ""}" data-i="${i}">${esc(t.name)}<small>${t.id}</small></div>`).join("")
+      || `<div><small>No matching symptom</small></div>`;
+    box.style.display = "block";
+    box.querySelectorAll("[data-i]").forEach(d => d.onclick = () => add(sugg[+d.dataset.i]));
+  };
+  input.addEventListener("input", e => {
+    clearTimeout(timer);
+    const q = e.target.value.trim();
+    if (q.length < 2) return hide();
+    timer = setTimeout(async () => {
+      sugg = await api("/api/terms?q=" + encodeURIComponent(q));
+      sel = sugg.length ? 0 : -1;
+      drawSugg();
+    }, 140);
+  });
+  input.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown") { sel = Math.min(sel + 1, sugg.length - 1); drawSugg(); e.preventDefault(); }
+    if (e.key === "ArrowUp") { sel = Math.max(sel - 1, 0); drawSugg(); e.preventDefault(); }
+    if (e.key === "Enter" && sel >= 0) { add(sugg[sel]); e.preventDefault(); }
+    if (e.key === "Escape") hide();
+  });
+  document.addEventListener("click", e => { if (!e.target.closest(".search")) hide(); });
+}
+const pastTerms = [];
+makeSearch("termInput", "termSuggest", "termChips", terms);
+makeSearch("histInput", "histSuggest", "histChips", pastTerms);
+
+// ---------------------------------------------------------------- start
+function setBusy(on, where, text) {
+  busy = on;
+  document.querySelectorAll("button").forEach(b => b.disabled = on);
+  if (where) $(where).innerHTML = on ? `<p class="hint"><span class="spin"></span>${text}</p>` : "";
+}
+function showError(where, err) { $(where).innerHTML = `<div class="banner err" style="margin-top:14px">${esc(err.message)}</div>`; }
+
+$("startBtn").onclick = async () => {
+  if (!terms.length) return showError("setupMsg", new Error("Add at least one symptom first."));
+  const file = $("vcf").files[0];
+  if (file && file.size > 300 * 1024 * 1024) return showError("setupMsg", new Error("That file is over 300 MB. Filter it to coding regions or annotate it with VEP first."));
+  setBusy(true, "setupMsg", file ? "Reading the VCF and checking variants against ClinVar…" : "Scoring every candidate…");
+  try {
+    const vcf = file ? await toBase64(file) : null;
+    const st = await api("/api/start", {terms: terms.map(t => t.id), age: $("age").value, sex: $("sex").value,
+                                        onset_age: $("onset").value, history: pastTerms.map(t => t.id),
+                                        ancestry: $("ancestry").value, consanguineous: $("consang").checked,
+                                        genes: $("genes").value, vcf, max_q: $("maxq").value});
+    setBusy(false, "setupMsg"); open(st);
+  } catch (e) { setBusy(false, "setupMsg"); showError("setupMsg", e); }
+};
+function toBase64(file) {
+  return new Promise((ok, fail) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result.slice(r.result.indexOf(",") + 1));
+    r.onerror = () => fail(new Error("Could not read the file."));
+    r.readAsDataURL(file);
+  });
+}
+$("exampleBtn").onclick = async () => {
+  setBusy(true, "setupMsg", "Picking a published patient and hiding the real gene among 250 decoys…");
+  try { const st = await api("/api/example", {max_q: $("maxq").value}); setBusy(false, "setupMsg"); open(st); }
+  catch (e) { setBusy(false, "setupMsg"); showError("setupMsg", e); }
+};
+$("resetBtn").onclick = () => {
+  S = null; $("session").classList.add("hidden"); $("setup").classList.remove("hidden");
+  $("resetBtn").classList.add("hidden"); window.scrollTo(0, 0);
+};
+function open(st) {
+  $("setup").classList.add("hidden"); $("session").classList.remove("hidden"); $("resetBtn").classList.remove("hidden");
+  draw(st);
+}
+
+// ---------------------------------------------------------------- answering
+$("answerBtns").addEventListener("click", e => {
+  const a = e.target.closest("button")?.dataset.a;
+  if (a && S?.question && !busy) answer(a);
+});
+document.addEventListener("keydown", e => {
+  if (!S?.question || busy || e.target.matches("input,textarea,select")) return;
+  const k = e.key.toLowerCase();
+  if (k === "y") answer("yes"); else if (k === "n") answer("no"); else if (k === "u") answer("unknown");
+});
+async function answer(a) {
+  setBusy(true, "qsub", "Updating…");
+  try { draw(await api("/api/answer", {sid: S.sid, term: S.question.id, answer: a})); }
+  catch (e) { showError("msgs", e); }
+  setBusy(false);
+}
+$("undoBtn").onclick = async () => { setBusy(true); try { draw(await api("/api/undo", {sid: S.sid})); } catch (e) { showError("msgs", e); } setBusy(false); };
+async function more() { setBusy(true); try { draw(await api("/api/more", {sid: S.sid})); } catch (e) { showError("msgs", e); } setBusy(false); }
+
+// ---------------------------------------------------------------- drawing
+function draw(st) {
+  S = st;
+  // messages: notes from the start of the session stay; the new-disease warning follows the latest state
+  if (st.warnings) {
+    notes = "";
+    if (st.example_note) notes += `<div class="banner warn"><b>Example patient</b>${esc(st.example_note)} Use “From record” to answer from what the clinicians reported. When the record doesn't say, it answers from other published patients with the same disease, or “Don't know”.</div>`;
+    st.warnings.forEach(w => notes += `<div class="banner warn">${esc(w)}</div>`);
+  }
+  $("msgs").innerHTML = notes + (st.p_new >= 0.2 ? `<div class="banner new"><b>${pct(st.p_new)} chance this involves a disease not yet described</b>Consider matchmaking (e.g. GeneMatcher) and research reanalysis of the leading gene.</div>` : "");
+
+  // question / done
+  const q = st.question;
+  $("qcard").classList.toggle("hidden", !q);
+  $("autoBtn").classList.toggle("hidden", !st.example);
+  if (q) {
+    $("qnum").textContent = `Question ${st.n_asked + 1}`;
+    $("qtext").textContent = q.text || `Does the patient have ${q.name.toLowerCase()}?`;
+    $("qsub").innerHTML = (q.cost_label ? `<b>${esc(q.cost_label)}</b> · ` : "") +
+      (q.parents.length ? `A kind of: ${esc(q.parents.join(", "))} · ` : "") +
+      `${q.id} · keys Y / N / U` + (st.total_cost ? ` · effort so far: ${st.total_cost}` : "");
+  }
+  const r = st.recommended;
+  $("recBox").classList.toggle("hidden", !r);
+  if (r) {
+    if (r.estimate == null) {
+      $("recBox").innerHTML = `<b>Questions alone may not get to 90% confidence</b> (now ${pct(st.confidence)}). ` +
+        `Similar patients often stayed below it even after ${r.horizon} more questions; results from tests or a specialist exam would help most.`;
+    } else {
+      const range = r.low != null && r.high != null && r.low !== r.high ? ` (likely ${r.low}–${r.high})`
+                  : r.high == null ? ` (possibly many more)` : "";
+      $("recBox").innerHTML = `<b>About ${r.estimate} more question${r.estimate === 1 ? "" : "s"} recommended</b>${range}` +
+        ` to reach 90% confidence (now ${pct(st.confidence)}).` + (r.over_limit ? ` That is more than the ${r.limit_left} left in your limit.` : "");
+    }
+  }
+  const done = $("doneCard");
+  done.classList.toggle("hidden", !st.done);
+  if (st.done) {
+    const top = st.explanations[0];
+    const gs = st.mode === "genes" ? {genes: st.leading, p: st.confidence} : (st.gene_sets[0] || {genes: [], p: 0});
+    const reason = {confident: "Confident enough to stop.", "question limit": "Reached the question limit.",
+                    "no useful questions left": "No more useful questions."}[st.reason] || st.reason;
+    const gname = gs.genes.length ? gs.genes.map(esc).join(" + ") : "Unsolved (none of the candidates)";
+    let h = `<h2>Result</h2><p style="margin:0 0 6px"><b>${reason}</b> Most likely cause${gs.genes.length > 1 ? "s" : ""}: <b>${gname}</b> (${pct(gs.p)}).` +
+      `${top.units.length ? ` Best-fitting disease${top.units.length > 1 ? "s" : ""}: ${top.units.map(u => u.new ? esc(u.gene) + " (possible new disease)" : esc(u.disease)).join("; ")} (${pct(top.p)}).` : ""}</p>`;
+    if (st.mode === "genes" && gs.genes.length)
+      h += `<p class="hint" style="margin:4px 0 0">${st.next_gene ? `Next most likely gene: ${esc(st.next_gene.gene)} (${pct(st.next_gene.p)}). ` : ""}` +
+           `On simulated benchmark patients, genes named at 90% confidence were right 99% of the time. ` +
+           `For patients with two or three diseases, a further cause was sometimes still unnamed, so symptoms that none of these genes explain deserve a second look.</p>`;
+    const known = top.units.filter(u => !u.new);
+    if (known.length) h += `<div class="actions" style="margin-top:10px">${known.map(u =>
+      `<button class="dz" data-row="${u.row}" data-gene="${esc(u.gene)}" style="text-decoration:none">About ${esc(u.gene)} disorder &amp; care guide</button>`).join("")}</div>`;
+    if (st.truth) {
+      const hit = gs.genes.length === st.truth.length && gs.genes.every(g => st.truth.includes(g));
+      h += `<div class="banner ${hit ? "done" : "err"}" style="margin:12px 0 0"><b>${hit ? "Correct" : "Not quite"}: the published answer was ${esc(st.truth.join(" + "))}</b>${esc(st.truth_diseases.join("; "))}</div>`;
+    }
+    h += `<div class="actions"><button onclick="more()">Ask 5 more questions</button><button class="primary" onclick="$('resetBtn').click()">New patient</button></div>`;
+    done.innerHTML = h;
+  }
+
+  // answers
+  $("answerChips").innerHTML = st.answers.map(a =>
+    `<span class="chip ${a.answer === "yes" ? "" : a.answer}" title="${a.id}">${a.answer === "no" ? "no " : a.answer === "unknown" ? "? " : ""}${esc(a.name)}</span>`).join("");
+  $("patientLine").textContent = [st.age != null ? `Age ${st.age}` : "Age unknown", st.sex ? st.sex.toLowerCase() : "sex unknown",
+    ...(st.onset_age != null ? [`symptoms began at ${+st.onset_age.toFixed(1)}`] : []),
+    ...(st.history && st.history.length ? [`${st.history.length} past problem${st.history.length > 1 ? "s" : ""}`] : []),
+    st.mode === "genes" ? `${st.n_candidates} candidate genes` : "symptoms only (all known diseases)"].join(" · ");
+
+  // explanations
+  $("pUnsolved").textContent = pct(st.p_unsolved);
+  $("pNew").textContent = pct(st.p_new);
+  $("pMore").textContent = st.next_gene ? `${st.next_gene.gene} ${pct(st.next_gene.p)}` : "–";
+  $("hyps").innerHTML = st.explanations.map(h => {
+    const none = !h.units.length, isNew = h.units.some(u => u.new);
+    const detail = none ? "None of the candidate genes explains the symptoms"
+      : h.units.map(u => (u.new ? `${esc(u.gene)}: possible new disease`
+          : `${esc(u.gene)}: <button class="link dz" data-row="${u.row}" data-gene="${esc(u.gene)}">${esc(u.disease)}</button>`)
+          + variantLines(st.variants?.[u.gene])).join("<br>");
+    return `<div class="hyp"><div class="hyp-top"><span class="hyp-name">${hypName(h)}${h.units.length > 1 ? `<span class="tag two">${h.units.length === 2 ? "two" : "three"} causes</span>` : ""}${isNew ? '<span class="tag">new</span>' : ""}</span>
+      <span class="hyp-p">${pct(h.p)}</span></div><div class="hyp-d">${detail}</div>
+      <div class="bar ${none ? "none" : isNew ? "new" : ""}"><i style="width:${(h.p * 100).toFixed(1)}%"></i></div></div>`;
+  }).join("");
+
+  $("rankTitle").textContent = st.mode === "genes" ? "Genes (chance each is involved)" : "Diseases";
+  $("rank").innerHTML = st.genes.map(g => `<tr><td>${esc(g.gene)}${g.new ? '<span class="tag">new?</span>' : ""}</td><td>${pct(g.p)}</td></tr>`).join("");
+
+  $("explain").innerHTML = st.explained.map(e => `<div class="exp"><b>${esc(e.label)}</b><div class="chips">${
+      e.terms.map(t => `<span class="chip">${esc(t.name)}</span>`).join("")}</div></div>`).join("") +
+    (st.unexplained.length ? `<div class="exp"><b>Not explained by the best answer</b><div class="chips">${
+      st.unexplained.map(t => `<span class="chip unknown">${esc(t.name)}</span>`).join("")}</div></div>` : "");
+}
+// ---------------------------------------------------------------- disease details panel
+document.addEventListener("click", e => {
+  const b = e.target.closest(".dz");
+  if (b) openDisease(+b.dataset.row, b.dataset.gene);
+  if (e.target.id === "dzShade" || e.target.closest("#dzClose")) $("dzShade").classList.add("hidden");
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("dzShade").classList.add("hidden"); });
+const li = xs => `<ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+async function openDisease(row, gene) {
+  $("dzShade").classList.remove("hidden");
+  $("dzBody").innerHTML = `<p class="hint"><span class="spin"></span>Loading…</p>`;
+  let d;
+  try { d = await api(`/api/disease?row=${row}&gene=${encodeURIComponent(gene || "")}`); }
+  catch (err) { $("dzBody").innerHTML = `<div class="banner err">${esc(err.message)}</div>`; return; }
+  const a = d.about, c = d.care, desc = a.description || {};
+  const titles = {confirm: "1. Confirm the diagnosis", evaluations: "2. Evaluations and specialists",
+                  counseling: "3. Genetic counseling", therapy_approaches: "4. Kinds of treatment that exist for genetic conditions",
+                  disclaimer: "Please note"};
+  let h = `<h3>${esc(a.name)}</h3><div class="hint">${esc(a.id)}${a.mondo ? " · " + esc(a.mondo) : ""}${gene ? " · gene " + esc(gene) : ""}` +
+    `${a.inheritance ? " · " + esc(a.inheritance) : ""}${a.onset ? " · onset: " + esc(a.onset) : ""}</div>`;
+  h += `<h4>About this disorder</h4><p>${esc(desc.text || "No description available.")}</p>` +
+       `<div class="hint">${desc.auto ? esc(desc.label) : "Source: " + esc(desc.source || "")}</div>`;
+  if (a.synonyms?.length) h += `<p class="hint">Also called: ${esc(a.synonyms.join("; "))}</p>`;
+  if (a.features?.length) h += `<h4>Typical features</h4><div class="chips">${a.features.slice(0, 12).map(f =>
+      `<span class="chip">${esc(f.name)} <small>${Math.round(f.frequency * 100)}%</small></span>`).join("")}</div>`;
+  h += `<h4>Guide to care and treatment</h4><div class="banner warn">General, auto-generated guidance for discussion with the patient's doctors, not a treatment plan.` +
+       `${a.genereviews?.length ? " The GeneReviews chapter's Management section is the expert reference." : ""}</div>`;
+  for (const k of (c.section_order || Object.keys(titles))) if (c[k]?.length) h += `<h5>${titles[k] || esc(k)}</h5>${li(c[k])}`;
+  h += `<h4>Clinical trials</h4><div id="dzTrials"><p class="hint"><span class="spin"></span>Searching ClinicalTrials.gov…</p></div>`;
+  h += `<h4>Learn more</h4><div class="links">${(a.links || []).map(l =>
+      `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}</div>`;
+  $("dzBody").innerHTML = h;
+  const cond = a.mondo_name || a.name;
+  try {
+    const t = await api(`/api/trials?cond=${encodeURIComponent(cond)}&gene=${encodeURIComponent(gene || "")}`);
+    let th = "";
+    if (!t.ok) th = `<p class="hint">Couldn't reach ClinicalTrials.gov. <a href="${esc(t.search_url || "#")}" target="_blank" rel="noopener">Search there directly</a>.</p>`;
+    else if (!t.trials.length) th = `<p class="hint">No registered trials found for “${esc(cond)}”. <a href="${esc(t.search_url)}" target="_blank" rel="noopener">Search ClinicalTrials.gov</a></p>`;
+    else th = `<p class="hint">${t.total_open ?? "?"} open of ${t.total ?? "?"} registered studies${t.gene_used === false ? " (matched on the disease name only)" : ""}. ` +
+      `<a href="${esc(t.search_url)}" target="_blank" rel="noopener">See all</a></p>` + t.trials.map(x =>
+      `<div class="trial"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>
+       <div class="hint">${esc(x.nct_id)} · ${esc((x.status || "").replaceAll("_", " ").toLowerCase())}` +
+      `${x.phases?.length ? " · " + esc(x.phases.join(", ").replaceAll("_", " ").toLowerCase()) : ""}` +
+      `${x.intervention_types?.length ? " · " + esc(x.intervention_types.join(", ").toLowerCase()) : ""}` +
+      `${x.countries?.length ? " · " + esc(x.countries.join(", ")) : ""}</div></div>`).join("");
+    $("dzTrials").innerHTML = th;
+  } catch (err) { $("dzTrials").innerHTML = `<p class="hint">Trial search failed.</p>`; }
+}
+
+// the exact DNA change(s) behind a gene, from an uploaded VCF
+function variantLines(vs) {
+  if (!vs?.length) return "";
+  return vs.slice(0, 2).map(v => {
+    const name = v.hgvsp || v.hgvsc || v.hgvs || `${v.chrom}:${v.pos} ${v.ref}>${v.alt}`;
+    const cv = v.clinvar_sig ? ` · ClinVar: ${esc(v.clinvar_sig.replaceAll("_", " "))}${v.clinvar_stars ? " " + "★".repeat(v.clinvar_stars) : ""}` : "";
+    const af = v.af != null ? ` · frequency ${v.af < 1e-4 ? v.af.toExponential(1) : (v.af * 100).toFixed(3) + "%"} (${esc(v.af_population_label || v.af_population || "")})`
+                            : " · frequency unknown";
+    const ev = (v.evidence || []).map(e => `<span class="ev ${e.strength}" title="${esc(e.kind)}">${esc(e.text)}</span>`).join("");
+    return `<div class="variant"><b>${esc(name)}</b> · ${esc((v.consequence || "").replaceAll("_", " "))} · ${esc(v.zygosity || "")}` +
+      `${cv}${af} · <span title="NextClue prioritization score, not an ACMG classification">score ${(+v.score).toFixed(2)}</span>` +
+      `${v.clinvar_url ? ` · <a href="${esc(v.clinvar_url)}" target="_blank" rel="noopener">ClinVar</a>` : ""}` +
+      `<div class="evs">${ev}</div><div class="hint">${esc(v.chrom)}:${v.pos} ${esc(v.ref)}&gt;${esc(v.alt)} (GRCh38)</div></div>`;
+  }).join("");
+}
+
+function hypName(h) {
+  if (!h || !h.units.length) return "Unsolved";
+  return h.units.map(u => esc(u.gene)).join(" + ");
+}
+</script>
+</body>
+</html>
