@@ -20,8 +20,8 @@ from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from nextclue.config import Config  # noqa: E402
-from nextclue.pacing import GAP_EDGES, gap_of, quantile_times  # noqa: E402
+from twentygenes.config import Config  # noqa: E402
+from twentygenes.pacing import GAP_EDGES, gap_of, quantile_times  # noqa: E402
 
 # share of real diagnostic patients of each benchmark kind (roughly: most have one cause;
 # about 5% of solved cases have two; three is rare; some have an undescribed disease)
@@ -35,7 +35,7 @@ def steps(paths, conf):
         by_patient = defaultdict(list)
         with open(path, encoding="utf-8") as fh:
             for r in csv.DictReader(fh):
-                if r["strategy"] == "nextclue":
+                if r["strategy"] in ("twentygenes", "nextclue"):
                     by_patient[r["patient"]].append(r)
         for pid, rows in by_patient.items():
             rows.sort(key=lambda r: int(r["step"]))

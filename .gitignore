@@ -10,5 +10,6 @@ __pycache__/
 *.pyc
 .venv/
 
-# Obsidian per-user state
-NextClue Vault/.obsidian/workspace*.json
+# Project notes, kept locally (not published)
+Twenty Genes Vault/
+NextClue Vault/

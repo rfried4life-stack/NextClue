@@ -37,7 +37,7 @@ def fetch(name, url):
         print(f"  have {name}")
         return dest
     print(f"  downloading {name} ...")
-    req = urllib.request.Request(url, headers={"User-Agent": "nextclue-research-script"})
+    req = urllib.request.Request(url, headers={"User-Agent": "twentygenes-research-script"})
     with urllib.request.urlopen(req) as r, open(dest + ".part", "wb") as fh:
         fh.write(r.read())
     os.replace(dest + ".part", dest)

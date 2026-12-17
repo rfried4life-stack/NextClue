@@ -48,7 +48,7 @@ def main():
     rows.sort(key=lambda x: (order.get(str(x[0]), 99), x[1]))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write("##fileformat=VCFv4.2\n##source=NextClue synthetic example (not a real person)\n"
+        fh.write("##fileformat=VCFv4.2\n##source=Twenty Genes synthetic example (not a real person)\n"
                  "##reference=GRCh38\n"
                  '##INFO=<ID=AF_grpmax,Number=A,Type=Float,Description="gnomAD grpmax allele frequency">\n'
                  '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n'

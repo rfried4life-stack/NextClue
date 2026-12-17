@@ -21,7 +21,7 @@ def load(path):
     data = defaultdict(dict)   # (arm, strategy) -> {patient: {step: row}}
     with open(path, encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
-            data[r["arm"], r["strategy"]].setdefault(r["patient"], {})[int(r["step"])] = r
+            data[r["arm"], r["strategy"].replace("nextclue", "twentygenes")].setdefault(r["patient"], {})[int(r["step"])] = r
     return data
 
 
@@ -44,9 +44,9 @@ def fmt(m, lo, hi):
 
 def questions(path, rng):
     D = load(path)
-    out = ["# Experiment 1: do NextClue's questions help without the leaks?", ""]
+    out = ["# Experiment 1: do Twenty Genes' questions help without the leaks?", ""]
     for mode, ig, rnd, static in (("Symptoms only (PRIMARY)", "pheno_only", "pheno_random", "pheno_static"),
-                                   ("With DNA candidates (secondary)", "nextclue", "random", "static")):
+                                   ("With DNA candidates (secondary)", "twentygenes", "random", "static")):
         A, R, S = D["hpo", ig], D["hpo", rnd], D["hpo", static]
         pats = sorted(set(A) & set(R) & set(S), key=int)
         last = max(A[pats[0]])
@@ -57,7 +57,7 @@ def questions(path, rng):
         out += [f"## {mode}  (n = {len(pats)} patients)", "",
                 "| Point | Top-1 | 95% CI | Top-5 |", "|---|---|---|---|"]
         for name, xs, k5 in (("Start: 3 symptoms", start, [hit(A[p][0], 5) for p in pats]),
-                             (f"After {last} NextClue questions", end, [hit(A[p][last], 5) for p in pats]),
+                             (f"After {last} Twenty Genes questions", end, [hit(A[p][last], 5) for p in pats]),
                              (f"After {last} random questions", rand, [hit(R[p][last], 5) for p in pats]),
                              ("Every recorded symptom at once", allrec, [hit(S[p][0], 5) for p in pats])):
             lo, hi = boot_ci(xs, rng)
@@ -66,8 +66,8 @@ def questions(path, rng):
         b = boot_diff(end, rand, rng)
         unk = np.mean([sum(A[p][s]["answer"] == "unknown" for s in A[p] if s > 0) for p in pats])
         lost = np.mean([A[p][0]["true_annotations_left"] == "0" for p in pats])
-        out += ["", f"- (a) NextClue questions vs start: {fmt(*a)}",
-                f"- (b) NextClue questions vs random questions: {fmt(*b)}",
+        out += ["", f"- (a) Twenty Genes questions vs start: {fmt(*a)}",
+                f"- (b) Twenty Genes questions vs random questions: {fmt(*b)}",
                 f"- average answers 'unknown' per patient: {unk:.1f} of {last}",
                 f"- patients whose disease had no annotations left after removing their paper: {lost:.1%}"]
         if mode.endswith("(PRIMARY)"):
@@ -86,7 +86,7 @@ def data_amount(path, rng):
     pats = sorted(set.intersection(*[set(D[a, "pheno_only"]) for a in arms]), key=int)
     last = max(D[arms[0], "pheno_only"][pats[0]])
     out = ["# Experiment 2: does more patient data help?", "",
-           f"Symptoms only, n = {len(pats)} patients, after {last} NextClue questions.", "",
+           f"Symptoms only, n = {len(pats)} patients, after {last} Twenty Genes questions.", "",
            "| Disease profiles from | Start top-1 | After questions top-1 | 95% CI | All recorded top-1 |",
            "|---|---|---|---|---|"]
     names = {"learn0": "0% of learning papers", "learn25": "25%", "learn50": "50%", "learn100": "100%",

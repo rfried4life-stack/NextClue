@@ -13,11 +13,11 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from nextclue import diseaseinfo as di  # noqa: E402
-from nextclue.diseaseinfo import (SYSTEMS, DiseaseInfo, care_guide, describe, fetch_trials,  # noqa: E402
+from twentygenes import diseaseinfo as di  # noqa: E402
+from twentygenes.diseaseinfo import (SYSTEMS, DiseaseInfo, care_guide, describe, fetch_trials,  # noqa: E402
                                   involved_systems, top_features)
-from nextclue.knowledge import Knowledge  # noqa: E402
-from nextclue.ontology import Ontology  # noqa: E402
+from twentygenes.knowledge import Knowledge  # noqa: E402
+from twentygenes.ontology import Ontology  # noqa: E402
 
 TERMS = [  # id, name, parent
     ("HP:0000001", "All", None),

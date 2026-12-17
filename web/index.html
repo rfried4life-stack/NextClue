@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NextClue</title>
+<title>Twenty Genes</title>
 <style>
   :root {
     --bg: #f6f7f9; --card: #fff; --ink: #1d2433; --mute: #667085; --line: #e4e7ec;
@@ -531,7 +531,7 @@ function variantLines(vs) {
                             : " · frequency unknown";
     const ev = (v.evidence || []).map(e => `<span class="ev ${e.strength}" title="${esc(e.kind)}">${esc(e.text)}</span>`).join("");
     return `<div class="variant"><b>${esc(name)}</b> · ${esc((v.consequence || "").replaceAll("_", " "))} · ${esc(v.zygosity || "")}` +
-      `${cv}${af} · <span title="NextClue prioritization score, not an ACMG classification">score ${(+v.score).toFixed(2)}</span>` +
+      `${cv}${af} · <span title="Twenty Genes prioritization score, not an ACMG classification">score ${(+v.score).toFixed(2)}</span>` +
       `${v.clinvar_url ? ` · <a href="${esc(v.clinvar_url)}" target="_blank" rel="noopener">ClinVar</a>` : ""}` +
       `<div class="evs">${ev}</div><div class="hint">${esc(v.chrom)}:${v.pos} ${esc(v.ref)}&gt;${esc(v.alt)} (GRCh38)</div></div>`;
   }).join("");

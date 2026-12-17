@@ -1,4 +1,4 @@
-"""NextClue web app: a local website that runs the real model.
+"""Twenty Genes web app: a local website that runs the real model.
 
   py web/server.py            then open http://localhost:8000
   py web/server.py --port 8080 --host 0.0.0.0     (reachable from other devices on your network)
@@ -25,18 +25,18 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from nextclue.config import Config  # noqa: E402
-from nextclue.diseaseinfo import DiseaseInfo, care_guide, describe, fetch_trials  # noqa: E402
-from nextclue.evidence import GeneEvidence  # noqa: E402
-from nextclue.genotype import GeneCall, synth_candidates  # noqa: E402
-from nextclue.knowledge import Knowledge  # noqa: E402
-from nextclue.model import Belief  # noqa: E402
-from nextclue.pacing import estimate_remaining, load_table  # noqa: E402
-from nextclue.costs import TIERS, cost, phrase  # noqa: E402
-from nextclue.questions import choose_question  # noqa: E402
-from nextclue.variants import POPULATIONS, VariantDB, analyze_vcf  # noqa: E402
-from nextclue.simulate import from_case  # noqa: E402
-from nextclue.leakfree import Cohort, RawAnnotations, paper_of  # noqa: E402
+from twentygenes.config import Config  # noqa: E402
+from twentygenes.diseaseinfo import DiseaseInfo, care_guide, describe, fetch_trials  # noqa: E402
+from twentygenes.evidence import GeneEvidence  # noqa: E402
+from twentygenes.genotype import GeneCall, synth_candidates  # noqa: E402
+from twentygenes.knowledge import Knowledge  # noqa: E402
+from twentygenes.model import Belief  # noqa: E402
+from twentygenes.pacing import estimate_remaining, load_table  # noqa: E402
+from twentygenes.costs import TIERS, cost, phrase  # noqa: E402
+from twentygenes.questions import choose_question  # noqa: E402
+from twentygenes.variants import POPULATIONS, VariantDB, analyze_vcf  # noqa: E402
+from twentygenes.simulate import from_case  # noqa: E402
+from twentygenes.leakfree import Cohort, RawAnnotations, paper_of  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ZYGOSITY = {"het", "hom", "hemi", "comphet"}
@@ -317,7 +317,7 @@ def api_example(body):
         paper = paper_of(case)
         if cohort is None or cohort.patients(case.diseases, lambda p: p != paper and pool_of(p) == "A"):
             break
-    # Leak-free, like a real new patient whose case isn't published yet (vault note "Data Leaks"):
+    # Leak-free, like a real new patient whose case isn't published yet (see "Results at a glance" in README.md):
     # 1. the patient's own paper is removed from the disease knowledge (symptoms and onset);
     # 2. symptoms the record doesn't mention are answered from OTHER published patients with the
     #    same disease (half A of the other papers), or "don't know" - never from the model's own table;
@@ -341,7 +341,7 @@ def api_example(body):
         "phenotype.hpoa not found, so this example is NOT leak-free: the patient's own paper is in the knowledge."]
     out["example_note"] = (f"Published patient {case.case_id}, with {len(cands)} candidate genes "
                            "(the real one hidden among decoys). The answer is revealed at the end. "
-                           "Their own paper is removed from what NextClue knows, as for a real new patient.")
+                           "Their own paper is removed from what Twenty Genes knows, as for a real new patient.")
     return 200, out
 
 
@@ -482,7 +482,7 @@ def main():
     ap.add_argument("--port", type=int, default=8000)
     args = ap.parse_args()
     load(args.kb)
-    print(f"NextClue running at http://localhost:{args.port}  (Ctrl+C to stop)")
+    print(f"Twenty Genes running at http://localhost:{args.port}  (Ctrl+C to stop)")
     ThreadingHTTPServer((args.host, args.port), Handler).serve_forever()
 
 

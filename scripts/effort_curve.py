@@ -17,15 +17,15 @@ from leakfree_score import hit, load  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from nextclue.costs import cost  # noqa: E402
-from nextclue.ontology import Ontology  # noqa: E402
+from twentygenes.costs import cost  # noqa: E402
+from twentygenes.ontology import Ontology  # noqa: E402
 
 
-def curve(path, steps, onto, strategy="nextclue"):
+def curve(path, steps, onto, strategy="twentygenes"):
     data = load(path)
     out = []
     for (arm, strat), pats in sorted(data.items()):
-        if strat != strategy:
+        if strat.replace("nextclue", "twentygenes") != strategy:
             continue
         for k in steps:
             t1, t10, eff, nq = [], [], [], []
@@ -45,7 +45,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("runs", nargs="+")
     ap.add_argument("--steps", default="0,5,10,15,20,25,30,40,50,60")
-    ap.add_argument("--strategy", default="nextclue")
+    ap.add_argument("--strategy", default="twentygenes")
     a = ap.parse_args()
     steps = [int(x) for x in a.steps.split(",")]
     onto = Ontology.from_obo(os.path.join(ROOT, "data", "hp.obo"))

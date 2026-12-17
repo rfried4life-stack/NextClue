@@ -11,7 +11,7 @@ from collections import defaultdict
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from nextclue.metrics import bootstrap_ci, expected_calibration_error  # noqa: E402
+from twentygenes.metrics import bootstrap_ci, expected_calibration_error  # noqa: E402
 
 
 def load(path):
@@ -45,8 +45,8 @@ def main():
     max_step = max(r["step"] for r in rows)
     by = defaultdict(list)
     for r in rows:
-        by[(r["strategy"], r["kind"], r["step"])].append(r)
-    strategies = sorted({r["strategy"] for r in rows}, key=lambda s: (s != "nextclue", s))
+        by[(r["strategy"].replace("nextclue", "twentygenes"), r["kind"], r["step"])].append(r)
+    strategies = sorted({r["strategy"].replace("nextclue", "twentygenes") for r in rows}, key=lambda s: (s != "twentygenes", s))
 
     print(f"\n=== SINGLE-CAUSE patients (after {max_step} questions; 95% bootstrap CI) ===")
     print(f"{'strategy':<11} {'top-1':>22} {'top-5':>22} {'false 2nd cause':>16} {'false NEW':>10} "
@@ -124,7 +124,7 @@ def main():
         for k in range(max_step + 1):
             grp = by[(s, "single", k)]
             ys.append(100 * sum(r["worst_true_rank"] == 1 for r in grp) / max(len(grp), 1))
-        ax.plot(range(max_step + 1), ys, marker="o", lw=2.5 if s == "nextclue" else 1.2, label=s)
+        ax.plot(range(max_step + 1), ys, marker="o", lw=2.5 if s == "twentygenes" else 1.2, label=s)
     ax.set_xlabel("Questions asked")
     ax.set_ylabel("Correct gene ranked #1 (%)")
     ax.set_title("Single-cause patients")

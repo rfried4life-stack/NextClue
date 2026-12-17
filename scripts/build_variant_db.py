@@ -9,7 +9,7 @@ The ClinVar release date is stored as PRAGMA user_version (YYYYMMDD). Column mc 
 most severe molecular consequence (e.g. missense_variant): the only missense-vs-synonymous call
 available for a ClinVar-listed variant when the patient VCF has no VEP/SnpEff annotation.
 To save ~110 MB, hgvs is stored compactly (NULL for plain SNVs, no chromosome accession);
-nextclue.variants.expand_hgvs() rebuilds the full CLNHGVS. Unplaced contigs are skipped.
+twentygenes.variants.expand_hgvs() rebuilds the full CLNHGVS. Unplaced contigs are skipped.
 """
 import argparse
 import gzip
@@ -21,7 +21,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from nextclue.variants import GRCH38_ACC, most_severe, norm_chrom  # noqa: E402
+from twentygenes.variants import GRCH38_ACC, most_severe, norm_chrom  # noqa: E402
 
 STARS = {
     "practice_guideline": 4,
@@ -37,7 +37,7 @@ GENE_COLS = ["gene", "chrom", "strand", "tx_start", "tx_end", "cds_start", "cds_
 
 
 def compact_hgvs(chrom, pos, ref, alt, hgvs):
-    """Store CLNHGVS without what can be rebuilt (nextclue.variants.expand_hgvs): NULL for the
+    """Store CLNHGVS without what can be rebuilt (twentygenes.variants.expand_hgvs): NULL for the
     plain SNV form 'NC_...:g.<pos><ref>><alt>', else drop the standard chromosome accession."""
     if not hgvs:
         return None

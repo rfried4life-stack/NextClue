@@ -1,16 +1,16 @@
-"""Head-to-head comparison, part 1: build identical inputs for NextClue, LIRICAL and Exomiser.
+"""Head-to-head comparison, part 1: build identical inputs for Twenty Genes, LIRICAL and Exomiser.
 
 Single-cause patients from Phenopacket Store, one per gene (so genes with many published
 patients don't dominate). Every tool gets the SAME symptoms, age and sex at three points:
 
   first_visit      the 3 symptoms the clinician starts with
-  after_questions  those 3 + the answers to NextClue's 15 questions (yes = present, no = excluded,
-                   unknown = left out). Running the other tools on this arm separates "NextClue
-                   asks good questions" from "NextClue's model ranks better".
+  after_questions  those 3 + the answers to Twenty Genes' 15 questions (yes = present, no = excluded,
+                   unknown = left out). Running the other tools on this arm separates "Twenty Genes
+                   asks good questions" from "Twenty Genes' model ranks better".
   all_recorded     every symptom recorded in the publication, present and excluded
 
 This arm is symptoms-only (no DNA) because that is what the other tools can run without their
-~60 GB variant databases. NextClue's own ranks come from its `pheno_only` / `pheno_static`
+~60 GB variant databases. Twenty Genes' own ranks come from its `pheno_only` / `pheno_static`
 strategies on the same patients.
 
   py scripts/compare_export.py --n 200 --split dev --sim exam --out compare/dev_exam
@@ -30,10 +30,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-from nextclue.config import Config  # noqa: E402
-from nextclue.knowledge import Knowledge  # noqa: E402
-from nextclue.runner import run_case  # noqa: E402
-from nextclue.simulate import from_case  # noqa: E402
+from twentygenes.config import Config  # noqa: E402
+from twentygenes.knowledge import Knowledge  # noqa: E402
+from twentygenes.runner import run_case  # noqa: E402
+from twentygenes.simulate import from_case  # noqa: E402
 from run_benchmark import load_all_cases, split_of  # noqa: E402
 
 ARMS = ("first_visit", "after_questions", "all_recorded")
@@ -63,7 +63,7 @@ def phenopacket(pid, sim, present, excluded, onto):
         "phenotypicFeatures": [feat(t, False) for t in sorted(present)] +
                               [feat(t, True) for t in sorted(excluded - set(present))],
         "metaData": {
-            "created": "2026-12-10T00:00:00Z", "createdBy": "NextClue compare_export",
+            "created": "2026-12-10T00:00:00Z", "createdBy": "Twenty Genes compare_export",
             "phenopacketSchemaVersion": "2.0",
             "resources": [{"id": "hp", "name": "human phenotype ontology", "url": "http://purl.obolibrary.org/obo/hp.owl",
                            "version": "unknown", "namespacePrefix": "HP", "iriPrefix": "http://purl.obolibrary.org/obo/HP_"}],
@@ -82,6 +82,8 @@ def main():
     ap.add_argument("--max-q", type=int, default=15)
     ap.add_argument("--seed", type=int, default=11)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--exclude-genes", default="", help="comma-separated manifest.csv files: skip their genes")
+    ap.add_argument("--pid-prefix", default="P", help="patient id prefix (keeps ids unique across sets)")
     args = ap.parse_args()
 
     t0 = time.time()
@@ -92,6 +94,10 @@ def main():
     for c in cases:
         by_gene.setdefault(c.genes[0][0], []).append(c)
     rng = np.random.default_rng(args.seed)
+    for m in filter(None, args.exclude_genes.split(",")):
+        with open(m, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                by_gene.pop(r["gene"], None)
     genes = sorted(by_gene)
     pick = rng.choice(len(genes), size=min(args.n, len(genes)), replace=False)
     chosen = [by_gene[genes[i]][int(rng.integers(len(by_gene[genes[i]])))] for i in pick]
@@ -102,7 +108,7 @@ def main():
     cfg = Config()
     rows = []
     for n, case in enumerate(chosen):
-        pid = f"P{n:04d}"
+        pid = f"{args.pid_prefix}{n:04d}"
         seed = args.seed * 100003 + n
         sim = from_case(case, kb, np.random.default_rng(seed), args.sim)
         steps = run_case(sim, kb, cfg, "pheno_only", None, np.random.default_rng(seed + 1),
@@ -125,8 +131,8 @@ def main():
                          n_initial=len(initial), n_yes=len(yes), n_no=len(no), n_unknown=unk,
                          n_all_present=len(sim_all.present), n_all_excluded=len(sim_all.excluded),
                          # "genes ranked higher:genes tied", blank = not ranked at all
-                         nextclue_first_visit=pos(steps[0]), nextclue_after_questions=pos(steps[-1]),
-                         nextclue_all_recorded=pos(static)))
+                         twentygenes_first_visit=pos(steps[0]), twentygenes_after_questions=pos(steps[-1]),
+                         twentygenes_all_recorded=pos(static)))
         if (n + 1) % 20 == 0:
             print(f"  {n + 1}/{len(chosen)}  ({time.time() - t0:.0f}s)")
 

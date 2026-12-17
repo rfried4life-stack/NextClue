@@ -15,8 +15,8 @@ from leakfree_score import boot_diff, hit, load
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from nextclue.costs import cost as qcost  # noqa: E402
-from nextclue.ontology import Ontology  # noqa: E402
+from twentygenes.costs import cost as qcost  # noqa: E402
+from twentygenes.ontology import Ontology  # noqa: E402
 
 ONTO = Ontology.from_obo(os.path.join(ROOT, "data", "hp.obo"))
 

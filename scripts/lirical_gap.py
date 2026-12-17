@@ -1,10 +1,10 @@
-"""Why does LIRICAL beat NextClue on symptoms alone, leak-free? (dev split, exploratory)
+"""Why does LIRICAL beat Twenty Genes on symptoms alone, leak-free? (dev split, exploratory)
 
 Scores the leak-free head-to-head patients (compare/dev_leakfree, see scripts/lirical_ideas.py)
-with NextClue's likelihoods but different ways of turning them into a gene ranking, to separate
+with Twenty Genes' likelihoods but different ways of turning them into a gene ranking, to separate
 "the symptom model" from "how diseases become a gene list":
 
-  sum        NextClue as it is: P(gene) = sum over its diseases, prior split evenly per gene
+  sum        Twenty Genes as it is: P(gene) = sum over its diseases, prior split evenly per gene
   max        a gene scores as its best disease, every disease equal prior (LIRICAL's way)
   omim       like sum, but only OMIM + DECIPHER diseases (LIRICAL's default disease set)
   omim_max   both
@@ -28,10 +28,10 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from compare_score import boot, hit_k, tie_pos  # noqa: E402
 from lirical_ideas import read_packet, read_scores, run_papers  # noqa: E402
-from nextclue.config import Config  # noqa: E402
-from nextclue.knowledge import Knowledge  # noqa: E402
-from nextclue.leakfree import RawAnnotations  # noqa: E402
-from nextclue.model import Belief, answer_prob_no, answer_prob_yes  # noqa: E402
+from twentygenes.config import Config  # noqa: E402
+from twentygenes.knowledge import Knowledge  # noqa: E402
+from twentygenes.leakfree import RawAnnotations  # noqa: E402
+from twentygenes.model import Belief, answer_prob_no, answer_prob_yes  # noqa: E402
 
 VARIANTS = ("sum", "max", "omim", "omim_max")
 

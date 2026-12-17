@@ -1,13 +1,13 @@
 """Head-to-head comparison, part 3: score every tool on the same patients.
 
-Reads <run>/manifest.csv (truth + NextClue's ranks) and, for each other tool,
+Reads <run>/manifest.csv (truth + Twenty Genes' ranks) and, for each other tool,
 <run>/<tool>/<arm>.tsv with columns: patient, rank, gene (best first; written by compare_run.py).
 
   py scripts/compare_score.py compare/dev_exam
 
 Gene rank = position among DISTINCT genes (a gene with three diseases counts once), with ties
 counted at their expected position. A gene the tool never lists gets rank "not found". Confidence intervals: 2000 bootstrap
-resamples of patients. "vs NextClue" is a paired bootstrap of the difference in top-1, on the
+resamples of patients. "vs Twenty Genes" is a paired bootstrap of the difference in top-1, on the
 same patients.
 """
 import csv
@@ -18,7 +18,7 @@ import numpy as np
 
 ARMS = ("first_visit", "after_questions", "all_recorded")
 ARM_TITLE = {"first_visit": "First visit: 3 symptoms",
-             "after_questions": "After NextClue's 15 questions (same answers given to every tool)",
+             "after_questions": "After Twenty Genes' 15 questions (same answers given to every tool)",
              "all_recorded": "Every symptom in the publication"}
 NOT_FOUND = 10 ** 6
 
@@ -94,7 +94,7 @@ def main():
             if os.path.exists(p):
                 lists[t, arm] = read_ranks(p)
 
-    # diseases every tool has a symptom profile for (Exomiser's data is older than NextClue's)
+    # diseases every tool has a symptom profile for (Exomiser's data is older than Twenty Genes')
     known_file = os.path.join(os.path.dirname(os.path.abspath(run)), "exomiser_diseases.csv")
     known = None
     if os.path.exists(known_file):
@@ -114,12 +114,12 @@ def main():
             sub = [p for p in pats if p in keep and all(p in lists[t, arm] for t in have)]
             if not sub:
                 continue
-            table = {"NextClue": [tuple(int(x) for x in man_by[p][f"nextclue_{arm}"].split(":"))
-                                  if man_by[p][f"nextclue_{arm}"] else None for p in sub]}
+            table = {"Twenty Genes": [tuple(int(x) for x in man_by[p].get(f"twentygenes_{arm}", man_by[p].get(f"nextclue_{arm}")).split(":"))
+                                  if man_by[p].get(f"twentygenes_{arm}", man_by[p].get(f"nextclue_{arm}")) else None for p in sub]}
             for t in have:
                 table[t] = [tie_pos(lists[t, arm][p], truth[p]) for p in sub]
             render(lines, f"{ARM_TITLE[arm]}  (n = {len(sub)})", table, rng)
-    lines.append("Top-1 vs NextClue: NextClue's top-1 minus the tool's, on the same patients; + means NextClue is ahead. "
+    lines.append("Top-1 vs Twenty Genes: Twenty Genes' top-1 minus the tool's, on the same patients; + means Twenty Genes is ahead. "
                  "\\* the 95% interval excludes zero. Ties count as broken at random.")
     text = "\n".join(lines)
     print(text)
@@ -129,13 +129,13 @@ def main():
 
 def render(lines, title, table, rng):
     lines += [f"## {title}", "",
-              "| Tool | Top-1 | Top-3 | Top-10 | Mean reciprocal rank | Not listed | Top-1 vs NextClue |",
+              "| Tool | Top-1 | Top-3 | Top-10 | Mean reciprocal rank | Not listed | Top-1 vs Twenty Genes |",
               "|---|---|---|---|---|---|---|"]
-    base = np.array([hit_k(p, 1) for p in table["NextClue"]])
+    base = np.array([hit_k(p, 1) for p in table["Twenty Genes"]])
     for name, poss in table.items():
         s = summarize(poss, rng)
         cell = lambda k: f"{s[k][0]:.1%} [{s[k][1]:.0%}–{s[k][2]:.0%}]"
-        if name == "NextClue":
+        if name == "Twenty Genes":
             diff = "–"
         else:
             d = base - np.array([hit_k(p, 1) for p in poss])

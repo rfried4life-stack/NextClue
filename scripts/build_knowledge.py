@@ -7,8 +7,8 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from nextclue.evidence import GeneEvidence  # noqa: E402
-from nextclue.knowledge import Knowledge  # noqa: E402
+from twentygenes.evidence import GeneEvidence  # noqa: E402
+from twentygenes.knowledge import Knowledge  # noqa: E402
 
 
 def main():

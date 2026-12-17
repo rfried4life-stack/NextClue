@@ -1,6 +1,6 @@
 """Leak-free experiments (see PREREGISTRATION.md).
 
-  questions  Experiment 1: do NextClue's questions help when the patient's own paper is removed
+  questions  Experiment 1: do Twenty Genes' questions help when the patient's own paper is removed
              from the knowledge and unrecorded symptoms are answered from OTHER patients?
   data       Experiment 2: does accuracy grow with the amount of patient data disease profiles
              are learned from (0 / 25 / 50 / 100% of a learning pool of papers)?
@@ -25,14 +25,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-from nextclue.config import Config  # noqa: E402
-from nextclue.evidence import GeneEvidence  # noqa: E402
-from nextclue.genotype import synth_candidates  # noqa: E402
-from nextclue.knowledge import Knowledge  # noqa: E402
-from nextclue.leakfree import Cohort, Demographics, RawAnnotations, learned_annotations, paper_of  # noqa: E402
-from nextclue.rarity import apply_disease_options  # noqa: E402
-from nextclue.runner import run_case  # noqa: E402
-from nextclue.simulate import from_case  # noqa: E402
+from twentygenes.config import Config  # noqa: E402
+from twentygenes.evidence import GeneEvidence  # noqa: E402
+from twentygenes.genotype import synth_candidates  # noqa: E402
+from twentygenes.knowledge import Knowledge  # noqa: E402
+from twentygenes.leakfree import Cohort, Demographics, RawAnnotations, learned_annotations, paper_of  # noqa: E402
+from twentygenes.rarity import apply_disease_options  # noqa: E402
+from twentygenes.pooling import Pooler  # noqa: E402
+from twentygenes.indicators import (VariantTypes, background as vclass_background, gene_background,  # noqa: E402
+                                 gnomad_counts, load_variant_types)
+from twentygenes.runner import run_case  # noqa: E402
+from twentygenes.simulate import from_case  # noqa: E402
 from run_benchmark import load_all_cases, split_of  # noqa: E402
 
 FRACTIONS = (0.0, 0.25, 0.5, 1.0)
@@ -60,13 +63,13 @@ def _init(args):
     if "default_freq" in args.overrides or "freq_shrink" in args.overrides:   # build-time: rebuild all
         kb = kb.with_annotations(*raw.without_papers([], diseases=list(kb.disease_index)))
     if cfg.text_annotations:   # symptoms named in Mondo definitions; kept by leave-one-paper-out
-        from nextclue.textmine import hpo_phrases, mine_definitions
+        from twentygenes.textmine import hpo_phrases, mine_definitions
         mined = mine_definitions(os.path.join(ROOT, "data", "disease_info.pkl"),
                                  hpo_phrases(os.path.join(ROOT, "data", "hp.obo"), kb.onto), set(kb.disease_index))
         changed = raw.add_text(mined, cfg.text_freq)
         kb = kb.with_annotations(*raw.without_papers([], diseases=changed))
     if cfg.orphanet_signs:     # Orphanet clinical signs onto OMIM entries; can't be removed by paper
-        from nextclue.orphanet import signs_for
+        from twentygenes.orphanet import signs_for
         sg = signs_for(set(kb.disease_index), os.path.join(ROOT, "data", "orphanet", "en_product4.xml"),
                        os.path.join(ROOT, "data", "mondo.obo"))
         changed = raw.add_terms(sg, "ORPHA_SIGNS")
@@ -79,6 +82,19 @@ def _init(args):
     mm = {}
     for c in cases:
         mm.setdefault(c.genes[0][0], []).append((paper_of(c), kb.onto.implied(c.present)))
+    pooler = Pooler(kb, cfg, os.path.join(ROOT, "data", "mondo.obo"))
+    if pooler.active:   # subtype pooling (twentygenes/pooling.py); redone per patient after paper removal
+        _W.update(pooler=pooler, kb_pooled=pooler.apply(kb))
+    if cfg.variant_class_weight > 0 or args.exome != "none":   # variant types (twentygenes/indicators.py)
+        vtypes = load_variant_types(os.path.join(ROOT, "data", "phenopackets"),
+                                    cache=os.path.join(ROOT, "data", "variant_types.pkl"))
+        _W.update(vtypes=vtypes)
+        if cfg.variant_class_weight > 0:
+            _W.update(vt=VariantTypes(cases, vtypes, paper_of))
+    if args.exome == "gnomad" or cfg.variant_class_bg == "gene":
+        counts = gnomad_counts(os.path.join(ROOT, "data", "gnomad.v4.1.constraint_metrics.tsv"))
+        _W.update(gene_bg=gene_background(counts),
+                  exome_weight={g: lof + mis for g, (lof, mis) in counts.items()})
     _W.update(kb=kb, raw=raw, cohort=cohort, evidence=evidence, mm=mm, args=args, cfg=cfg,
               demo=Demographics(cases),
               unknown_pool=sorted(evidence.all_genes()))
@@ -121,14 +137,33 @@ def run_patient(task):
     n_cohort = len(cohort.patients(case.diseases, keep))
     rows = []
     seed = args.seed * 100003 + n
+    vfit = None
+    if "vt" in W:   # learned from every OTHER paper (variant types aren't simulated answers)
+        vfit = W["vt"].weigher(lambda p: p != paper, cfg, W.get("gene_bg"))
     for arm, kbp in arms.items():
         true_rows = [kbp.disease_index[d] for d in case.diseases if d in kbp.disease_index]
         left = int(kbp.F[true_rows].nnz) if true_rows else 0
+        kb_model = kbp
+        if "pooler" in W and arm == "hpo":   # borrow only after the patient's paper is gone
+            touched = [kbp.disease_index[d] for d in raw.by_ref.get(paper, ()) if d in kbp.disease_index]
+            kb_model = W["pooler"].apply(kbp, W["kb_pooled"], touched)
         for strat in strategies:
             r = np.random.default_rng(seed)
             sim = from_case(case, kbp, r, "cohort")
             sim.cohort = answer_p
-            cands = synth_candidates(sim.true_genes, kbp, r, args.n_decoys, args.n_unknown, W["unknown_pool"])
+            vkw = {}
+            if vfit is not None or args.exome != "none":
+                # decoy variant types: the model's fixed mix (as in Experiment 3), --decoy-types,
+                # or each gene's gnomAD mix (--exome gnomad)
+                mix = (dict(zip(("lof", "missense", "other"), [float(x) for x in args.decoy_types.split(",")]))
+                       if args.decoy_types else vclass_background(cfg))
+                vkw = dict(true_vclass=W["vtypes"].get(case.case_id, {}), vclass_bg=mix,
+                           vclass_rng=np.random.default_rng(seed + 13))
+                if args.exome == "gnomad":
+                    vkw["exome"] = dict(weight=W["exome_weight"], types=W["gene_bg"], type_scores=args.type_scores)
+                elif args.type_scores:
+                    vkw["exome"] = dict(weight={}, types={}, type_scores=True)
+            cands = synth_candidates(sim.true_genes, kbp, r, args.n_decoys, args.n_unknown, W["unknown_pool"], **vkw)
             mm_rng = np.random.default_rng(seed + 7)
             matchmaker = {}
             # --matchmaker disjoint: never match to a patient whose record also simulates this
@@ -145,10 +180,11 @@ def run_patient(task):
                 if others:
                     pick = mm_rng.choice(len(others), size=min(2, len(others)), replace=False)
                     matchmaker[call.symbol] = [others[k] for k in pick]
-            for step in run_case(sim, kbp, cfg, strat, cands, r, args.n_initial, args.max_q,
-                                 evidence=W["evidence"], matchmaker=matchmaker, demo=demo):
+            for step in run_case(sim, kb_model, cfg, strat, cands, r, args.n_initial, args.max_q,
+                                 evidence=W["evidence"], matchmaker=matchmaker, demo=demo, vclass_fit=vfit):
                 rows.append(dict(patient=n, case_id=case.case_id, paper=paper, arm=arm, strategy=strat,
-                                 n_cohort=n_cohort, true_annotations_left=left, **step))
+                                 n_cohort=n_cohort, true_annotations_left=left,
+                                 true_disease="|".join(case.diseases), **step))
     return rows
 
 
@@ -157,7 +193,7 @@ def main():
     ap.add_argument("experiment", choices=["questions", "data"])
     ap.add_argument("--n", type=int, default=200)
     ap.add_argument("--seed", type=int, default=None, help="default 21 (questions) / 22 (data), as pre-registered")
-    ap.add_argument("--strategies", default="pheno_only,pheno_random,pheno_static,nextclue,random,static")
+    ap.add_argument("--strategies", default="pheno_only,pheno_random,pheno_static,twentygenes,random,static")
     ap.add_argument("--n-decoys", type=int, default=150)
     ap.add_argument("--n-unknown", type=int, default=100)
     ap.add_argument("--n-initial", type=int, default=3)
@@ -172,6 +208,14 @@ def main():
                     help="simulated answers: a symptom another patient's paper didn't mention counts as this "
                          "much of an absence (0.5 pre-registered; 0 = only recorded present/excluded count, "
                          "and a symptom nobody recorded either way is answered 'unknown')")
+    ap.add_argument("--exome", choices=["none", "uniform", "gnomad"], default="none",
+                    help="decoy simulation (Experiment 4): none = as before; uniform = every decoy gets a "
+                         "variant type from --decoy-types; gnomad = decoy genes drawn by how many rare variants "
+                         "gnomAD sees in them, with each gene's own variant-type mix")
+    ap.add_argument("--decoy-types", default="", help="lof,missense,other shares for decoys (default: the "
+                    "model's variant_class_bg)")
+    ap.add_argument("--type-scores", action="store_true",
+                    help="variant scores depend on the variant type, as in a real pipeline")
     ap.add_argument("--matchmaker", choices=["any", "disjoint", "off", "split", "split_any", "split_off"],
                     default="any",
                     help="matched patients: any other paper (default, as before), none of the papers that "

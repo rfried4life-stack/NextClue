@@ -6,11 +6,11 @@ Writes <run>/<tool>/<arm>.tsv  (patient, rank, gene, score; one row per gene, be
 
 Setup (see README, "Head-to-head comparison"):
   tools/jdk/...                      Java 21 (Eclipse Temurin)
-  tools/lirical/lirical-cli-2.4.2    LIRICAL; data_same/ = its data with NextClue's HPO release
+  tools/lirical/lirical-cli-2.4.2    LIRICAL; data_same/ = its data with Twenty Genes' HPO release
   tools/exomiser/exomiser-cli-15.1.0 Exomiser, phenotype data 2512 in tools/exomiser-data
 
 LIRICAL ranks diseases; a gene's score is its best disease's likelihood ratio, using the same
-disease -> gene table NextClue uses (data/genes_to_disease.txt). Exomiser ranks genes itself
+disease -> gene table Twenty Genes uses (data/genes_to_disease.txt). Exomiser ranks genes itself
 (EXOMISER_GENE_PHENO_SCORE, phenotype-only preset: OMIM + hiPHIVE prioritisers).
 """
 import argparse
@@ -47,7 +47,7 @@ def read_packet(path):
 
 
 def disease_genes():
-    """disease id -> set of gene symbols, from the same file NextClue's knowledge base uses."""
+    """disease id -> set of gene symbols, from the same file Twenty Genes' knowledge base uses."""
     out = {}
     with open(os.path.join(ROOT, "data", "genes_to_disease.txt"), encoding="utf-8") as fh:
         for r in csv.DictReader(fh, delimiter="\t"):

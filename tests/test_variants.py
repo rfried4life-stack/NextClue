@@ -12,8 +12,8 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from nextclue.genotype import GeneCall  # noqa: E402
-from nextclue.variants import (VariantDB, _region_consequence, analyze_vcf, annotate,  # noqa: E402
+from twentygenes.genotype import GeneCall  # noqa: E402
+from twentygenes.variants import (VariantDB, _region_consequence, analyze_vcf, annotate,  # noqa: E402
                                gene_calls, read_vcf, score_variant)
 
 # gene, chrom, strand, tx_start, tx_end, cds_start, cds_end, exon_starts, exon_ends (1-based, inclusive)
@@ -206,7 +206,7 @@ def test_missing_data(tmp):
 
 
 if __name__ == "__main__":
-    tmp = tempfile.mkdtemp(prefix="nextclue_variants_")
+    tmp = tempfile.mkdtemp(prefix="twentygenes_variants_")
     try:
         db = make_db(tmp)
         test_read(tmp)

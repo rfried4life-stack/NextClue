@@ -1,4 +1,4 @@
-"""Interactive demo: you play the clinician and answer NextClue's questions.
+"""Interactive demo: you play the clinician and answer Twenty Genes' questions.
 
   py scripts/demo.py --terms HP:0001250,HP:0001263 --age 2 --genes candidates.tsv
   py scripts/demo.py --case data/phenopackets/.../some_case.json      (uses that case's first 3 features)
@@ -15,13 +15,13 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from nextclue.config import Config  # noqa: E402
-from nextclue.evidence import GeneEvidence  # noqa: E402
-from nextclue.genotype import load_candidates_tsv, synth_candidates  # noqa: E402
-from nextclue.knowledge import Knowledge  # noqa: E402
-from nextclue.model import Belief  # noqa: E402
-from nextclue.phenopackets_io import read_phenopacket  # noqa: E402
-from nextclue.questions import choose_question  # noqa: E402
+from twentygenes.config import Config  # noqa: E402
+from twentygenes.evidence import GeneEvidence  # noqa: E402
+from twentygenes.genotype import load_candidates_tsv, synth_candidates  # noqa: E402
+from twentygenes.knowledge import Knowledge  # noqa: E402
+from twentygenes.model import Belief  # noqa: E402
+from twentygenes.phenopackets_io import read_phenopacket  # noqa: E402
+from twentygenes.questions import choose_question  # noqa: E402
 
 
 def show(belief, kb):

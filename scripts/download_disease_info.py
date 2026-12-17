@@ -28,7 +28,7 @@ def fetch(name, url, force=False):
         print(f"  have {name}")
         return dest
     print(f"  downloading {name} from {url}")
-    req = urllib.request.Request(url, headers={"User-Agent": "nextclue-research-script"})
+    req = urllib.request.Request(url, headers={"User-Agent": "twentygenes-research-script"})
     t0, done, last = time.time(), 0, 0.0
     with urllib.request.urlopen(req, timeout=60) as r, open(dest + ".part", "wb") as fh:
         total = int(r.headers.get("Content-Length") or 0)

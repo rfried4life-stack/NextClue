@@ -1,4 +1,4 @@
-"""Learn from LIRICAL: try its ideas inside NextClue, and an ensemble of the two tools.
+"""Learn from LIRICAL: try its ideas inside Twenty Genes, and an ensemble of the two tools.
 
 Uses the head-to-head patients (compare/dev_exam: 200 dev patients, symptoms only, three arms),
 so every result is on the DEV split. The knowledge base still holds each patient's own paper
@@ -9,8 +9,8 @@ so every result is on the DEV split. The knowledge base still holds each patient
   py scripts/lirical_ideas.py score  --run compare/dev_exam --variant ratio
   py scripts/lirical_ideas.py report --run compare/dev_exam
 
-`score` writes <run>/nextclue_<variant>/<arm>.tsv (patient, rank, gene, score = log P(gene)).
-`report` prints top-1/3/10 for every variant and LIRICAL, and the NextClue + LIRICAL ensemble
+`score` writes <run>/twentygenes_<variant>/<arm>.tsv (patient, rank, gene, score = log P(gene)).
+`report` prints top-1/3/10 for every variant and LIRICAL, and the Twenty Genes + LIRICAL ensemble
 with its weight chosen by 5-fold cross-validation over patients (fit on 4/5, scored on the
 held-out 1/5), so the ensemble number is not tuned on the patients it is scored on.
 """
@@ -46,6 +46,15 @@ VARIANTS = {
 }
 
 
+def _score_file(run, variant, arm):
+    """Score file for a variant; runs made before the rename use the folder prefix nextclue_."""
+    for prefix in ("twentygenes_", "nextclue_"):
+        p = os.path.join(run, prefix + variant, arm + ".tsv")
+        if os.path.exists(p):
+            return p
+    return None
+
+
 def read_packet(path):
     p = json.load(open(path, encoding="utf-8"))
     s = p["subject"]
@@ -59,9 +68,9 @@ def read_packet(path):
 
 
 def score(args):
-    from nextclue.config import Config
-    from nextclue.knowledge import Knowledge
-    from nextclue.model import Belief
+    from twentygenes.config import Config
+    from twentygenes.knowledge import Knowledge
+    from twentygenes.model import Belief
     kb = Knowledge.load(os.path.join(ROOT, "data", "knowledge.pkl"))
     over = dict(VARIANTS.get(args.variant, {}))
     for kv in args.set:   # extra settings, e.g. --set answer_false_positive=0.005
@@ -70,10 +79,10 @@ def score(args):
         over[k] = (v.lower() in ("1", "true", "yes")) if isinstance(cur, bool) else type(cur)(v)
     cfg = replace(Config(), **over)
     if args.leakfree:   # the same papers removed as in LIRICAL's data_leakfree
-        from nextclue.leakfree import RawAnnotations
+        from twentygenes.leakfree import RawAnnotations
         raw = RawAnnotations(kb, os.path.join(ROOT, "data", "phenotype.hpoa"))
         kb = kb.with_annotations(*raw.without_papers(run_papers(args.run)))
-    out = os.path.join(args.run, f"nextclue_{args.variant}")
+    out = os.path.join(args.run, f"twentygenes_{args.variant}")
     os.makedirs(out, exist_ok=True)
     for arm in args.arms.split(","):
         t0 = time.time()
@@ -119,7 +128,7 @@ def setup_leakfree(args):
     for f in ("manifest.csv", "settings.json"):
         shutil.copy(os.path.join(src, f), dst)
     home = os.path.join(ROOT, "tools", "lirical", "lirical-cli-2.4.2")
-    same, lf = os.path.join(home, "data_same"), os.path.join(home, "data_leakfree")
+    same, lf = os.path.join(home, "data_same"), os.path.join(home, args.lirical_data)
     os.makedirs(lf, exist_ok=True)
     for f in os.listdir(same):
         if f != "phenotype.hpoa" and not os.path.exists(os.path.join(lf, f)):
@@ -160,7 +169,7 @@ def read_scores(path):
 
 
 def aligned(nc, li, gene):
-    """(NextClue log P, LIRICAL log10 LR, index of the true gene or -1) over the union of genes.
+    """(Twenty Genes log P, LIRICAL log10 LR, index of the true gene or -1) over the union of genes.
     A gene missing from one list gets that list's lowest score; -inf is clipped to it too."""
     def fin(d):
         v = [x for x in d.values() if np.isfinite(x)]
@@ -174,7 +183,7 @@ def aligned(nc, li, gene):
 
 
 def fused_hits(al, w, k):
-    """hit@k for the fused score log P_NextClue + w * ln(10) * log10 LR_LIRICAL, ties at random."""
+    """hit@k for the fused score log P_Twenty Genes + w * ln(10) * log10 LR_LIRICAL, ties at random."""
     out = np.zeros(len(al))
     for i, (a, b, t) in enumerate(al):
         if t < 0:
@@ -193,7 +202,7 @@ def report(args):
     with open(os.path.join(args.run, "manifest.csv"), encoding="utf-8") as fh:
         man = list(csv.DictReader(fh))
     truth = {m["patient"]: m["gene"].upper() for m in man}
-    variants = sorted(d[len("nextclue_"):] for d in os.listdir(args.run) if d.startswith("nextclue_"))
+    variants = sorted(d.split("_", 1)[1] for d in os.listdir(args.run) if d.startswith(("twentygenes_", "nextclue_")))
     if args.only:
         variants = [v for v in variants if v in args.only.split(",")]
     weights = np.round(np.arange(0, 3.01, 0.1), 2)
@@ -207,14 +216,13 @@ def report(args):
         if not os.path.exists(os.path.join(args.run, "lirical", arm + ".tsv")):
             continue
         li = read_scores(os.path.join(args.run, "lirical", arm + ".tsv"))
-        ncs = {v: read_scores(os.path.join(args.run, f"nextclue_{v}", arm + ".tsv")) for v in variants
-               if os.path.exists(os.path.join(args.run, f"nextclue_{v}", arm + ".tsv"))}
+        ncs = {v: read_scores(p) for v in variants for p in [_score_file(args.run, v, arm)] if p}
         pats = [m["patient"] for m in man if m["patient"] in li and all(m["patient"] in s for s in ncs.values())]
         if not pats:
             continue
         rows = {"LIRICAL": {k: hits(li, truth, pats, k) for k in (1, 3, 10)}}
         for v, s in ncs.items():
-            rows[f"NextClue {v}"] = {k: hits(s, truth, pats, k) for k in (1, 3, 10)}
+            rows[f"Twenty Genes {v}"] = {k: hits(s, truth, pats, k) for k in (1, 3, 10)}
             # ensemble: weight fitted on 4 folds, applied to the 5th
             folds = np.arange(len(pats)) % 5
             perm = rng.permutation(len(pats))
@@ -261,6 +269,7 @@ def main():
     ap.add_argument("--only", default="", help="report: comma-separated variants to show")
     ap.add_argument("--arms", default=",".join(ARMS))
     ap.add_argument("--keep", type=int, default=3000, help="genes kept per patient")
+    ap.add_argument("--lirical-data", default="data_leakfree", help="setup_leakfree: LIRICAL data folder to write")
     args = ap.parse_args()
     {"score": score, "report": report, "setup_leakfree": setup_leakfree}[args.cmd](args)
 

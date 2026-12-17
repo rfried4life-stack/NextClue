@@ -15,8 +15,8 @@ from collections import defaultdict
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from nextclue.diseaseinfo import FORMAT_VERSION, GENEREVIEWS_URL  # noqa: E402
-from nextclue.knowledge import Knowledge  # noqa: E402
+from twentygenes.diseaseinfo import FORMAT_VERSION, GENEREVIEWS_URL  # noqa: E402
+from twentygenes.knowledge import Knowledge  # noqa: E402
 
 PREFIX = {"Orphanet": "ORPHA", "ORPHA": "ORPHA", "OMIM": "OMIM", "DECIPHER": "DECIPHER"}
 DEF_RE = re.compile(r'^"(.*)"\s*\[(.*)\]')

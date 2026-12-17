@@ -20,13 +20,13 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from nextclue.config import Config  # noqa: E402
-from nextclue.evidence import GeneEvidence  # noqa: E402
-from nextclue.genotype import synth_candidates  # noqa: E402
-from nextclue.knowledge import Knowledge  # noqa: E402
-from nextclue.phenopackets_io import load_cases, usable_cases  # noqa: E402
-from nextclue.runner import STRATEGIES, run_case  # noqa: E402
-from nextclue.simulate import from_case, merge_cases  # noqa: E402
+from twentygenes.config import Config  # noqa: E402
+from twentygenes.evidence import GeneEvidence  # noqa: E402
+from twentygenes.genotype import synth_candidates  # noqa: E402
+from twentygenes.knowledge import Knowledge  # noqa: E402
+from twentygenes.phenopackets_io import load_cases, usable_cases  # noqa: E402
+from twentygenes.runner import STRATEGIES, run_case  # noqa: E402
+from twentygenes.simulate import from_case, merge_cases  # noqa: E402
 
 
 def split_of(case):
@@ -36,7 +36,7 @@ def split_of(case):
 
 def load_all_cases(kb, kb_path, phenopackets):
     cache = os.path.join(os.path.dirname(os.path.abspath(kb_path)), "cases_cache.pkl")
-    reader = os.path.join(ROOT, "nextclue", "phenopackets_io.py")   # rebuild when the Case fields change
+    reader = os.path.join(ROOT, "twentygenes", "phenopackets_io.py")   # rebuild when the Case fields change
     if os.path.exists(cache) and os.path.getmtime(cache) > max(os.path.getmtime(kb_path), os.path.getmtime(reader)):
         with open(cache, "rb") as fh:
             return pickle.load(fh)
@@ -57,7 +57,8 @@ def _init_worker(kb_path, phenopackets, args):
     mm_db = {}  # matchmaker database: every published patient, by gene (like GeneMatcher)
     for c in cases:
         mm_db.setdefault(c.genes[0][0], []).append((c.case_id, kb.onto.implied(c.present)))
-    _W.update(kb=kb, evidence=evidence, mm_db=mm_db, unknown_pool=sorted(evidence.all_genes()),
+    sim_kb = Knowledge.load(args.sim_kb) if getattr(args, "sim_kb", "") else kb
+    _W.update(kb=kb, sim_kb=sim_kb, evidence=evidence, mm_db=mm_db, unknown_pool=sorted(evidence.all_genes()),
               cfg=make_config(args.set), args=args)
 
 
@@ -80,7 +81,8 @@ def run_patient(task):
     case_seed = args.seed * 100003 + n
     for strat in args.strategy_list:
         r = np.random.default_rng(case_seed)  # same patient, decoys and answers for every strategy
-        sim = merge_cases(*group, kb, r, args.sim) if len(group) > 1 else from_case(group[0], kb, r, args.sim)
+        skb = _W["sim_kb"]   # simulated answers may come from a different knowledge file (--sim-kb)
+        sim = merge_cases(*group, skb, r, args.sim) if len(group) > 1 else from_case(group[0], skb, r, args.sim)
         cands = synth_candidates(sim.true_genes, kb, r, args.n_decoys, args.n_unknown, _W["unknown_pool"])
         own = set(sim.case_id.split("+"))
         mm_rng = np.random.default_rng(case_seed + 7)
@@ -104,14 +106,16 @@ def main():
     ap.add_argument("--kb", default=os.path.join(ROOT, "data", "knowledge.pkl"))
     ap.add_argument("--phenopackets", default=os.path.join(ROOT, "data", "phenopackets"))
     ap.add_argument("--n", type=int, default=200, help="number of simulated patients")
+    ap.add_argument("--sim-kb", default="", help="knowledge file the SIMULATED answers come from (default: --kb), "
+                                                 "to change the model's knowledge without changing the patients")
     ap.add_argument("--dual", type=float, default=0.25, help="fraction that are two-cause patients")
     ap.add_argument("--triple", type=float, default=0.0, help="fraction that are three-cause patients")
     ap.add_argument("--holdout", type=float, default=0.0,
                     help="fraction of patients whose gene's disease is HIDDEN (leave-one-gene-out new-disease test)")
     ap.add_argument("--split", choices=["dev", "test", "all"], default="dev")
     ap.add_argument("--sim", choices=["exam", "sparse", "closed"], default="exam",
-                    help="how unrecorded features are answered (see nextclue/simulate.py)")
-    ap.add_argument("--strategies", default="nextclue,random,pheno_only,static,no_age,no_pairs,no_new")
+                    help="how unrecorded features are answered (see twentygenes/simulate.py)")
+    ap.add_argument("--strategies", default="twentygenes,random,pheno_only,static,no_age,no_pairs,no_new")
     ap.add_argument("--n-decoys", type=int, default=150,
                     help="decoy candidate genes per patient; raise it if top-1 is already high before any question")
     ap.add_argument("--n-unknown", type=int, default=100, help="extra decoys in genes with no known disease")
@@ -124,7 +128,7 @@ def main():
                     help="parallel processes (default: all cores but one)")
     ap.add_argument("--out", default=os.path.join(ROOT, "results", "run.csv"))
     ap.add_argument("--set", nargs="*", default=[], metavar="NAME=VALUE",
-                    help="override settings from nextclue/config.py for this run")
+                    help="override settings from twentygenes/config.py for this run")
     args = ap.parse_args()
     make_config(args.set)  # fail early on a typo
     args.strategy_list = [s.strip() for s in args.strategies.split(",") if s.strip()]

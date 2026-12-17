@@ -2,7 +2,7 @@
 
   py scripts/question_metrics.py results/tune/q_a.csv results/tune/q_b.csv --steps 0,5,10,15
 
-"Confident" = NextClue's confidence (set_prob) >= --conf; precision = share of those whose leading gene
+"Confident" = Twenty Genes' confidence (set_prob) >= --conf; precision = share of those whose leading gene
 set is exactly right. Ties count against the true gene, like leakfree_score.
 """
 import argparse
@@ -15,7 +15,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("runs", nargs="+")
     ap.add_argument("--steps", default="0,5,10,15")
-    ap.add_argument("--strategy", default="nextclue")
+    ap.add_argument("--strategy", default="twentygenes")
     ap.add_argument("--conf", type=float, default=0.5)
     args = ap.parse_args()
     steps = [int(s) for s in args.steps.split(",")]
@@ -26,7 +26,7 @@ def main():
         by = {}
         with open(path, encoding="utf-8") as fh:
             for r in csv.DictReader(fh):
-                if r["strategy"] == args.strategy and int(r["step"]) in steps:
+                if r["strategy"].replace("nextclue", "twentygenes") == args.strategy and int(r["step"]) in steps:
                     by.setdefault(int(r["step"]), []).append(r)
         for k in steps:
             rows = by.get(k, [])

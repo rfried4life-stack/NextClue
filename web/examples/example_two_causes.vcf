@@ -1,5 +1,5 @@
 ##fileformat=VCFv4.2
-##source=NextClue synthetic example (not a real person)
+##source=Twenty Genes synthetic example (not a real person)
 ##reference=GRCh38
 ##INFO=<ID=AF_grpmax,Number=A,Type=Float,Description="gnomAD grpmax allele frequency">
 ##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
