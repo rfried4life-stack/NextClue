@@ -35,7 +35,7 @@ Top-10 is about 70% for Twenty Genes and 46–48% for LIRICAL. On 355 dev patien
 ## Setup
 
 ```powershell
-git clone https://github.com/rfried4life-stack/TwentyGenes.git
+git clone https://github.com/rishavnandi797/TwentyGenes.git
 cd TwentyGenes
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -51,7 +51,7 @@ py scripts/setup_all.py --core     # only what the benchmarks need: HPO, Phenopa
 ```
 It runs the individual `download_*.py` and `build_*.py` scripts in order. Running it again skips files already downloaded. The website works with `--core` too, with fewer features: no VCF annotation and no disease descriptions. Note the HPO release in your results: it appears in the `#version` lines of the downloaded files.
 
-**Download without git.** Each [release](https://github.com/rfried4life-stack/TwentyGenes/releases) has the whole project as a zip. Unzip it, then run the same commands from `py -m venv .venv` on.
+**Download without git.** Each [release](https://github.com/rishavnandi797/TwentyGenes/releases) has the whole project as a zip. Unzip it, then run the same commands from `py -m venv .venv` on.
 
 ## Use it
 
